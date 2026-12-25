@@ -1,0 +1,10 @@
+node_modules
+dist
+shots
+test-results*
+playwright-report
+.env*
+!.env.example
+*.log
+booth_files
+__pycache__

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "booth",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["server/index.ts"],
+      "port": 8787
+    }
+  ]
+}
