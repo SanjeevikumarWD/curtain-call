@@ -1,0 +1,3 @@
+# booth.py is built from the rest of the project, so leave it out of diffs and language statistics.
+booth.py linguist-generated=true -diff
+package-lock.json linguist-generated=true
