@@ -11,7 +11,7 @@ export default defineConfig({
   globalSetup: './tests/e2e/cameras.ts',
   expect: { timeout: 10_000 },
   use: { baseURL: 'http://localhost:8799' },
-  webServer: {
+  webServer: process.env.BOOTH_URL ? undefined : {
     // BOOTH=python tests the single-file version, booth.py, instead.
     command: process.env.BOOTH === 'python' ? 'python booth.py' : 'node server/index.ts', url: 'http://localhost:8799/health', reuseExistingServer: false,
     env: { PORT: '8799', ATTEMPTS_PER_MINUTE: '1000' },

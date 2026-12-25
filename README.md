@@ -1,10 +1,68 @@
 # Curtain Call
 
-An online photo booth for up to four friends in different places. Everyone is photographed at the same moment, in their own frames or cut out together in front of one backdrop. Then they decorate the print together, live.
+**A real-time photo booth for up to four friends in different places.** Everyone sees each other live, is photographed at the same moment, and decorates the photo strip together.
 
-Inside: 24 filters, 14 props that follow your face, 12 backdrops, 10 layouts, 12 papers, 16 stickers, 48 emoji (or type your own), word stickers, doodles and live reactions.
+**[Try it live](https://curtain-call-2u2r.onrender.com)** (free hosting, so the first visit can take about a minute to wake up)
 
-## Run it here
+![The landing page, with photo strips of illustrated friends](docs/outside.jpg)
+
+| Face props that follow you | Decorating the strip together |
+|---|---|
+| ![Choosing a flower crown in the booth](docs/props.jpg) | ![A finished strip with stickers and drawing](docs/finish.jpg) |
+
+The people in these screenshots are drawn test cameras.
+
+## What I learned building this
+
+### WebSockets: keeping everyone in step
+- One WebSocket per person carries joining, settings and timing. The server owns the room and sends its full state after every change, so browsers cannot drift apart.
+- Real connections drop. A seat is held for 45 seconds and reclaimed with a private token, and if the host disappears the next person takes over.
+- Never trust a message. Each one is checked against a schema, limited in size and rate, and rejected if it does not fit.
+- Code: [`server/rooms.ts`](server/rooms.ts), [`shared/protocol.ts`](shared/protocol.ts)
+
+### WebRTC: live video without a video server
+- Browsers send video straight to each other. The WebSocket only introduces them by passing offers, answers and network addresses.
+- STUN finds a direct route, and TURN relays the traffic when a network blocks one.
+- Data channels carry more than video: full-resolution photos in 16 KB pieces, with back-pressure so the channel is not flooded, plus stickers and doodles.
+- Code: [`src/rtc/peer.ts`](src/rtc/peer.ts), [`src/rtc/transfer.ts`](src/rtc/transfer.ts)
+
+### Clock sync: one shutter, four computers
+- Every computer's clock is slightly wrong. Each browser estimates its offset from the server using the ping with the shortest round trip.
+- The server announces a shutter time in the *future*, so network delay does not matter. In tests with four browsers on one PC, the shutters usually fired within 25 ms of each other, and never more than 70 ms apart.
+- Code: [`src/rtc/clock.ts`](src/rtc/clock.ts)
+
+### Real-time video processing and on-device AI
+- MediaPipe models run in the browser with WebAssembly to cut people out of their room and track faces for props. Camera frames are never sent to a server for this.
+- To send a cutout live, each video frame is packed with colour in the top half and the mask in the bottom half, so friends' devices do no AI work for anyone else.
+- 24 filters are WebGL2 shaders. The same renderer draws the live preview and the 600 dpi print, so they match.
+- Code: [`src/camera/packed.ts`](src/camera/packed.ts), [`src/film/shaders.ts`](src/film/shaders.ts)
+
+### Shared editing without conflicts
+- Every sticker has a change number and the highest one wins, so all screens end up the same whatever order changes arrive in.
+- Code: [`src/print/deco.ts`](src/print/deco.ts)
+
+### Testing and shipping real-time software
+- Playwright drives up to four real browsers with simulated cameras through joining, shooting, reloading mid-shoot and losing the host.
+- Docker build deployed on Render. The same server also exists in plain Python with no packages, WebSocket protocol included.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  A[Friend A's browser] <-->|WebSocket: rooms, settings, timing| S[Server]
+  B[Friend B's browser] <-->|WebSocket: rooms, settings, timing| S
+  A <==>|WebRTC: live video, photos, stickers| B
+```
+
+**Built with:** TypeScript, React, Vite, Node.js, WebSockets, WebRTC, WebGL2, MediaPipe, Python, Docker, Playwright
+
+## What's inside
+
+24 filters, 14 props that follow your face, 12 backdrops, 10 layouts, 12 papers, 16 stickers, 48 emoji (or type your own), word stickers, doodles and live reactions.
+
+**Not tested yet:** iPhones, and friends on strict networks that need a relay.
+
+## Run it yourself
 
 ```
 npm install

@@ -1,7 +1,8 @@
 import { chromium, expect, test, type Browser, type Page } from '@playwright/test'
 import { CHANNEL, cameraFile } from './cameras'
 
-export const BASE = 'http://localhost:8799'
+/** BOOTH_URL points the tests at a booth that is already online. */
+export const BASE = process.env.BOOTH_URL ?? 'http://localhost:8799'
 export interface Person { page: Page; browser: Browser; outside: string[]; problems: string[] }
 
 const open = new Set<Browser>()
